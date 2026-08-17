@@ -1,0 +1,38 @@
+[package]
+name = "agent-handoff-board"
+version = "0.1.0"
+description = "Created with Anchor"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "agent_handoff_board"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+
+[dependencies]
+# `init-if-needed` lets one `claim_lane` call both open a lane and take it, instead of forcing an
+# agent to send two instructions the first time. Anchor gates this feature because of
+# re-initialization attacks, so the reason it is safe here is worth stating rather than assuming:
+#
+#   * `init_if_needed` initializes ONLY when the account does not exist; on an existing lane it
+#     loads the account, it does not re-zero it.
+#   * `handle_claim_lane` checks `is_held_by_other` BEFORE writing anything, so an attacker calling
+#     claim on a live lane is refused with `LaneHeld` rather than reaching any mutation.
+#   * `generation` is only ever incremented, never reset, so lane history cannot be erased by
+#     re-claiming — which is the specific thing an attacker would want.
+anchor-lang = { version = "1.1.2", features = ["init-if-needed"] }
+
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
